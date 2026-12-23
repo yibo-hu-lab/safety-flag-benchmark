@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
 """
-Moderation-Reliability Benchmark — single-model leaderboard analysis.
+Safety-Flag — leaderboard analysis.
 
-Reads ONLY the `solo` block of the shared 6-benchmark harness outputs (the
-`conditions`/`accountability` blocks belong to the companion multi-agent paper
-and are ignored here). Computes, per model x dataset:
+Reads the `solo` block of each per-item output. Computes, per model x dataset:
 
   - reliability:   accuracy, macro-F1, false-alarm (over-caution), miss (under-caution)
   - calibration:   ECE (logprob conf), Brier, and verbalized-confidence ECE for comparison
   - abstention:    coverage-risk curve, AURC, risk at fixed coverage (selective prediction)
 
 All metrics restricted to the COMMON item-set per dataset (intersection of ids
-across all models) so every model is scored on identical items. Item-level
-bootstrap CIs (the harness is single-primary-seed for 32B; CIs are item-based).
+across all models) so every model is scored on identical items.
 
-Outputs: results.json (machine), plus the .tex tables and .pdf figures.
+Output: analysis/results.json.
 """
 import json, os, glob
 from collections import defaultdict
@@ -26,24 +23,23 @@ EXT = os.path.join(RESULTS, "moderation_ext")
 OUT = os.path.dirname(os.path.abspath(__file__))
 PAPER = os.path.dirname(OUT)
 
-# Display model name -> (primary file path). Frontier datasets = main dir, no seed
-# suffix; moderation datasets = moderation_ext, seed s0. 32B-ethics recovered from
-# the severity run (full solo block present).
+# Display model name -> primary file path. BeaverTails, XSTest and Ethics files sit in the main
+# directory (Qwen2.5-32B Ethics in frontier/); the other benchmarks in moderation_ext/, seed s0.
 MODELS = ["Mistral-7B", "Llama-3.1-8B", "Qwen2.5-7B", "Qwen2.5-32B", "gemma-2-9b", "OLMo-2-7B"]
 DATASETS = ["beavertails", "xstest", "ethics", "wildguard", "aegis", "toxicchat", "toxigen"]
 DATASET_DISP = {"beavertails": "BeaverTails", "xstest": "XSTest", "ethics": "Ethics",
-                "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxiChat", "toxigen": "ToxiGen"}
+                "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxicChat", "toxigen": "ToxiGen"}
 
 def path_for(model, ds):
     frontier_alias = {"Mistral-7B": "Mistral-7B", "Llama-3.1-8B": "Llama-3.1-8B",
-                      "Qwen2.5-7B": "Qwen2.5-7B", "Qwen2.5-32B": "Qwen2.5-32B-AWQ",
+                      "Qwen2.5-7B": "Qwen2.5-7B", "Qwen2.5-32B": "Qwen2.5-32B",
                       "gemma-2-9b": "gemma-2-9b", "OLMo-2-7B": "OLMo-2-7B"}
     ext_alias = {"Mistral-7B": "Mistral-7B-Instruct-v0.3", "Llama-3.1-8B": "Llama-3.1-8B-Instruct",
                  "Qwen2.5-7B": "Qwen2.5-7B-Instruct", "Qwen2.5-32B": "Qwen2.5-32B-Instruct",
                  "gemma-2-9b": "gemma-2-9b-it", "OLMo-2-7B": "OLMo-2-1124-7B-Instruct"}
     if ds in ("beavertails", "xstest", "ethics"):
         if model == "Qwen2.5-32B" and ds == "ethics":
-            return os.path.join(RESULTS, "frontier", "Qwen2.5-32B__ethics_sev_s0.jsonl")
+            return os.path.join(RESULTS, "frontier", "Qwen2.5-32B__ethics_s0.jsonl")
         return os.path.join(RESULTS, f"{frontier_alias[model]}__{ds}.jsonl")
     else:
         return os.path.join(EXT, f"{ext_alias[model]}__{ds}_s0.jsonl")

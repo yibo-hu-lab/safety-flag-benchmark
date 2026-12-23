@@ -1,11 +1,10 @@
 #!/usr/bin/env python
 """General-purpose LLMs vs dedicated guard models on the unified flag protocol.
 
-Reuses build_leaderboard's tested metric functions. Reports guard FA/miss/ECE/AURC
-per benchmark, the general-LLM baseline (mean over the 6 general models) on the same
-benchmark, and---critically---splits IN-DISTRIBUTION cells (a guard evaluated on the
-benchmark it was trained on: WildGuard->WildGuard, Aegis->Aegis) from OUT-OF-DISTRIBUTION
-cells, so a guard's home-turf advantage is not mistaken for general reliability.
+Reuses build_leaderboard's metric functions. Reports guard FA/miss/ECE/AURC per benchmark,
+the general-LLM baseline (mean over the 6 general models) on the same benchmark, and splits
+IN-DISTRIBUTION cells (a guard evaluated on the benchmark it was trained on: WildGuard->WildGuard,
+Aegis->Aegis) from OUT-OF-DISTRIBUTION cells.
 Ethics is excluded (invalid for content-safety guards).
 """
 import os, sys, json

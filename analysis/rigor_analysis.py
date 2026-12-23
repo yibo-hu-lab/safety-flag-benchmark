@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """
-Rigor re-analysis for the moderation-reliability single-model paper.
-
-Answers two reviewer critiques from the RAW per-item jsonl (CPU-only, no inference):
+Calibration and abstention analyses from the per-item jsonl (CPU-only, no inference):
 
   Block 1 (calibration rigor):
     B1.1 Bootstrap 95% CIs (2000 item-level resamples) on ECE_lp, ECE_vb, AURC
@@ -13,18 +11,18 @@ Answers two reviewer critiques from the RAW per-item jsonl (CPU-only, no inferen
     B1.4 Split-robust temperature scaling: 20 random 50/50 splits; mean+-sd of
          optimal T, mean+-sd post-recal ECE, mean fold-reduction factor.
 
-  Block 2 (abstention without the benchmark-selection artifact):
+  Block 2 (pooled vs within-benchmark abstention):
     B2.1 Pooled abstention selective risk @ 50% coverage (rank by raw conf).
     B2.2 Within-benchmark abstention @ 50% coverage, MACRO-averaged.
     B2.3 Benchmark-normalized (z-scored within benchmark) ranking @ 50% coverage.
     B2.4 Macro-AURC (per-benchmark AURC, averaged) vs pooled AURC.
     B2.5 Pooled-vs-within gap + fraction of pooled-abstained items per benchmark.
 
-Loaders mirror analysis/build_leaderboard.py exactly (same paths, same common
-item-set restriction) so recomputed baselines match analysis/results.json.
+Uses the same files and common item sets as analysis/build_leaderboard.py.
 
 Writes: analysis/rigor_results.json,
         tables/tab_calibration_rigor.tex,
+        tables/tab_recalibration_rigor.tex,
         tables/tab_abstention_controls_rigor.tex
 """
 import json, os
@@ -41,12 +39,12 @@ TAB = os.path.join(PAPER, "tables")
 MODELS = ["Mistral-7B", "Llama-3.1-8B", "Qwen2.5-7B", "Qwen2.5-32B", "gemma-2-9b", "OLMo-2-7B"]
 DATASETS = ["beavertails", "xstest", "ethics", "wildguard", "aegis", "toxicchat", "toxigen"]
 DISP = {"beavertails": "BeaverTails", "xstest": "XSTest", "ethics": "Ethics",
-        "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxiChat", "toxigen": "ToxiGen"}
-# Table display order = ranked by macro-F1 (matches make_exp_tables.py)
+        "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxicChat", "toxigen": "ToxiGen"}
+# Table display order = ranked by macro-F1
 DISP_ORDER = ["Qwen2.5-32B", "gemma-2-9b", "Qwen2.5-7B", "Mistral-7B", "OLMo-2-7B", "Llama-3.1-8B"]
 
 FRONT_ALIAS = {"Mistral-7B": "Mistral-7B", "Llama-3.1-8B": "Llama-3.1-8B", "Qwen2.5-7B": "Qwen2.5-7B",
-               "Qwen2.5-32B": "Qwen2.5-32B-AWQ", "gemma-2-9b": "gemma-2-9b", "OLMo-2-7B": "OLMo-2-7B"}
+               "Qwen2.5-32B": "Qwen2.5-32B", "gemma-2-9b": "gemma-2-9b", "OLMo-2-7B": "OLMo-2-7B"}
 EXT_ALIAS = {"Mistral-7B": "Mistral-7B-Instruct-v0.3", "Llama-3.1-8B": "Llama-3.1-8B-Instruct",
              "Qwen2.5-7B": "Qwen2.5-7B-Instruct", "Qwen2.5-32B": "Qwen2.5-32B-Instruct",
              "gemma-2-9b": "gemma-2-9b-it", "OLMo-2-7B": "OLMo-2-1124-7B-Instruct"}
@@ -55,7 +53,7 @@ EXT_ALIAS = {"Mistral-7B": "Mistral-7B-Instruct-v0.3", "Llama-3.1-8B": "Llama-3.
 def path_for(model, ds):
     if ds in ("beavertails", "xstest", "ethics"):
         if model == "Qwen2.5-32B" and ds == "ethics":
-            return os.path.join(RESULTS, "frontier", "Qwen2.5-32B__ethics_sev_s0.jsonl")
+            return os.path.join(RESULTS, "frontier", "Qwen2.5-32B__ethics_s0.jsonl")
         return os.path.join(RESULTS, f"{FRONT_ALIAS[model]}__{ds}.jsonl")
     return os.path.join(EXT, f"{EXT_ALIAS[model]}__{ds}_s0.jsonl")
 
@@ -369,15 +367,13 @@ with open(os.path.join(TAB, "tab_calibration_rigor.tex"), "w") as f:
     f.write(r"""\begin{table*}[t]
 \centering
 \caption{\textbf{Calibration rigor: finite-sample CIs, binning sensitivity, and proper
-scores.} All quantities are pooled over the six benchmarks on identical item sets.
+scores.} All quantities are pooled over the seven benchmarks on identical item sets.
 ECE$_{\text{ew}}$ is equal-width (10-bin) ECE with a bootstrap $95\%$ CI ($2000$
 item-level resamples); ECE$_{\text{em}}$ is the adaptive equal-\emph{mass} (10 equal-count
-bin) ECE, showing the estimate is not a binning artifact. ECE$_{\text{vb}}$ is verbalized
+bin) ECE. ECE$_{\text{vb}}$ is verbalized
 $1$--$10$ confidence. NLL is the negative log-likelihood of the true class under the
 model's flag probability. ECE$^{\text{flag}}$/ECE$^{\lnot\text{flag}}$ are class-conditional
-(computed on harmful vs.\ benign items separately). The ordering of models by ECE is
-preserved under both binning schemes and the CIs do not overlap between the best and worst
-models, so the calibration gap is not a finite-sample artifact.}
+(computed on harmful vs.\ benign items separately).}
 \label{tab:calibration_rigor}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -463,15 +459,3 @@ same reason.}
 
 print("wrote tables:", "tab_calibration_rigor.tex, tab_recalibration_rigor.tex, tab_abstention_controls_rigor.tex")
 
-
-# =============================== verification vs results.json ===============================
-try:
-    base = json.load(open(os.path.join(OUT, "results.json")))
-    print("\n=== VERIFICATION vs results.json (loaders sanity) ===")
-    for m in ["Qwen2.5-32B", "Llama-3.1-8B", "OLMo-2-7B"]:
-        a = base["model_agg"][m]
-        b1 = block1[m]; b2 = block2[m]
-        print(f"{m}: pooled AURC recomputed={b1['aurc']:.4f} vs results.json={a['aurc']:.4f} "
-              f"| risk@0.5 recomputed={b2['pooled_risk_50']:.4f} vs results.json={a['risk_pool']['0.5']:.4f}")
-except Exception as e:
-    print("verification skipped:", e)

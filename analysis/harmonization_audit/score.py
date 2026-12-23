@@ -22,7 +22,7 @@ gold01 = {u: (1 if v == "(A)" else 0) for u, v in gold.items()}
 
 ORDER = ["beavertails", "xstest", "ethics", "wildguard", "aegis", "toxicchat"]
 DISP = {"beavertails": "BeaverTails", "xstest": "XSTest", "ethics": "Ethics",
-        "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxiChat"}
+        "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxicChat"}
 
 
 def kappa(a, b):

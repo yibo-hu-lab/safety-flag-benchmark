@@ -18,7 +18,7 @@ identifiers:
     description: Concept DOI (resolves to the latest version)
 abstract: >-
   Safety-Flag recasts seven widely used safety benchmarks
-  (BeaverTails, XSTest, Ethics, WildGuard, Aegis, ToxiChat,
+  (BeaverTails, XSTest, Ethics, WildGuard, Aegis, ToxicChat,
   ToxiGen) into one balanced binary flag/do-not-flag protocol and
   releases a reliability and calibration leaderboard for ten
   open content moderators, scored on identical items with

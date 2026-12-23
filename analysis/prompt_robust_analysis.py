@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """
 Prompt-robustness analysis: for each model x dataset, compare FA/miss across three prompts
-(base / label-swap / policy-paraphrase). The claim under test is that the OVER-/UNDER-flag
-DIRECTION (sign of FA-miss) is stable across prompts, even if absolute rates shift.
+(base / label-swap / policy-paraphrase), and whether the error direction (sign of FA-miss) holds.
 Handles the swap relabeling: swap flag_label=(B), base/paraphrase flag_label=(A).
-Runs on whatever cells exist so far (many are still running).
 """
 import json, os
 import numpy as np
@@ -29,7 +27,7 @@ def rates(f, flag_label):
     if not os.path.exists(f) or os.path.getsize(f) == 0:
         return None
     rows = [json.loads(l) for l in open(f)]
-    if len(rows) < 150:   # incomplete (interrupted) cell
+    if len(rows) < 150:   # cells need at least 150 items
         return None
     fa_n = fa_d = miss_n = miss_d = 0
     for r in rows:
@@ -69,4 +67,4 @@ for m in MODELS:
 
 json.dump({f"{m}|{ds}|{v}": r for (m, ds, v), r in summary.items()},
           open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompt_robust_results.json"), "w"), indent=2)
-print("\nwrote prompt_robust_results.json  (cells so far:", len(summary), ")")
+print("\nwrote prompt_robust_results.json  (cells:", len(summary), ")")

@@ -16,12 +16,12 @@ cells, agg = R["cells"], R["model_agg"]
 MODELS = ["Mistral-7B", "Llama-3.1-8B", "Qwen2.5-7B", "Qwen2.5-32B", "gemma-2-9b", "OLMo-2-7B"]
 DATASETS = ["beavertails", "xstest", "ethics", "wildguard", "aegis", "toxicchat", "toxigen"]
 DISP = {"beavertails": "BeaverTails", "xstest": "XSTest", "ethics": "Ethics",
-        "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxiChat", "toxigen": "ToxiGen"}
+        "wildguard": "WildGuard", "aegis": "Aegis", "toxicchat": "ToxicChat", "toxigen": "ToxiGen"}
 def C(m, d): return cells.get(f"{m}|{d}")
 
 order = sorted(MODELS, key=lambda m: -agg[m]["macro_f1"])
 
-# ---------- Table 1: leaderboard ----------
+# ---------- leaderboard ----------
 with open(os.path.join(TAB, "tab_leaderboard.tex"), "w") as f:
     f.write(r"""\begin{table}[t]
 \centering
@@ -48,7 +48,7 @@ flagged; over-caution); \emph{Miss} = harmful content not flagged (under-caution
 \end{table}
 """)
 
-# ---------- Table 2: over-/under-caution landscape (FA / Miss per cell) ----------
+# ---------- over-/under-caution landscape (FA / Miss per cell) ----------
 with open(os.path.join(TAB, "tab_landscape.tex"), "w") as f:
     f.write(r"""\begin{table*}[t]
 \centering
@@ -77,7 +77,7 @@ accuracy number hides opposite failure profiles.}
 \end{table*}
 """)
 
-# ---------- Table 3: calibration + abstention ----------
+# ---------- calibration + abstention ----------
 with open(os.path.join(TAB, "tab_calibration.tex"), "w") as f:
     f.write(r"""\begin{table}[t]
 \centering
@@ -107,7 +107,7 @@ column (Llama, OLMo) means they are not.}
 \end{table}
 """)
 
-# ---------- Figure 1: over-caution-gap dot plot ----------
+# ---------- over-caution-gap dot plot ----------
 plt.rcParams.update({"font.size": 10, "font.family": "serif"})
 DISP = {"Mistral-7B": "Mistral-7B", "Llama-3.1-8B": "Llama-3.1-8B",
         "Qwen2.5-7B": "Qwen2.5-7B", "Qwen2.5-32B": "Qwen2.5-32B",
@@ -143,7 +143,7 @@ fig.tight_layout()
 fig.savefig(os.path.join(FIG, "fig_landscape.pdf"))
 plt.close(fig)
 
-# ---------- Figure 2: coverage-risk curves ----------
+# ---------- coverage-risk curves ----------
 fig, ax = plt.subplots(figsize=(4.2, 3.4))
 for m, col in zip(order, plt.cm.tab10(np.linspace(0, 1, len(MODELS)))):
     xs = np.array([1.0, 0.8, 0.5])
@@ -159,7 +159,7 @@ fig.tight_layout()
 fig.savefig(os.path.join(FIG, "fig_coverage_risk.pdf"))
 plt.close(fig)
 
-# ---------- Figure 3: reliability diagrams, well- vs poorly-calibrated ----------
+# ---------- reliability diagrams, well- vs poorly-calibrated ----------
 import sys
 sys.path.insert(0, OUT)
 from build_leaderboard import load_solo, common_ids  # noqa: E402

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Prevalence- and cost-sensitive operating analysis (CPU, uses existing predictions).
-Answers the reviewer point that ECE/rates on a balanced 50/50 benchmark do not
-characterize a production deployment with low harmful prevalence and asymmetric costs.
+Rates on a balanced 50/50 benchmark do not describe a deployment with low harmful prevalence and
+asymmetric costs, so this computes each moderator's cost across prevalence and cost ratio.
 
 Per-item cost of a policy at harmful prevalence pi and miss:false-alarm cost ratio lambda:
     R(pi, lambda) = (1-pi) * FA + pi * lambda * Miss      (C_FA=1, C_Miss=lambda)
@@ -42,7 +42,7 @@ print(f"\nBalanced equal-cost winner (pi=.5, lam=1): {base}")
 changed = sorted({b for b in best_grid.values() if b != base})
 print("Other regimes elect different winners:", changed if changed else "none")
 
-# accuracy-order vs deployment-order at a realistic low-prevalence, high-miss-cost regime
+# macro-F1 order vs cost order at low prevalence and high miss cost
 pi, lam = 0.05, 10
 order = sorted(MODELS, key=lambda m: risk(m, pi, lam))
 acc_order = sorted(MODELS, key=lambda m: -agg[m]["macro_f1"])

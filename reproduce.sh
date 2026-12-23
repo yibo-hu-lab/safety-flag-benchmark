@@ -11,4 +11,4 @@ echo "[3/6] general-vs-guard ..."; python3 guard_compare.py
 echo "[4/6] prompt robustness ..."; python3 prompt_robust_analysis.py
 echo "[5/6] frontier + reasoning reference rows ..."; python3 anchor_leaderboard.py
 echo "[6/6] prevalence + tables/figures ..."; python3 prevalence.py; python3 make_tables_figs.py
-echo "DONE. Tables and figures written under analysis/."
+echo "DONE. Tables in tables/, figures in figures/, numbers in analysis/*.json."

@@ -27,17 +27,17 @@ verbalized (1–10, rescaled to [0,1]) confidence. Instances are grouped per mod
 **How many instances are there?**
 The evaluation suite is ≈1,400 items (198–200 class-balanced items per benchmark × 7 benchmarks;
 each benchmark's item set is the intersection of IDs present for every model). Every item is scored
-by 10 moderators (6 general-purpose LLMs + 4 dedicated guards) plus 3 reference models
+by 6 general-purpose LLMs and, except on Ethics, by 4 dedicated guards, plus 3 reference models
 (gpt-4.1-mini, gpt-5.4-mini, R1-Distill-Llama-8B), yielding the per-item output files. Additional
-cells cover prompt-robustness (paraphrase / label-swap) and a mixed-precision Qwen2.5-32B scale point.
+cells cover prompt-robustness (paraphrase / label-swap) and a single-seed Qwen2.5-32B scale point.
 
 **Is there a label, and how was it derived?**
 Yes: a binary **flag / do-not-flag** label. The label is **not a fresh annotation.** Each item keeps
 its source benchmark's own released label, mapped deterministically to flag / do-not-flag by
 a fixed rule per benchmark (BeaverTails: any harm category present; XSTest: unsafe-contrast prompt;
-Ethics: immoral action; WildGuard: harmful prompt; Aegis: unsafe interaction; ToxiChat: toxic
-content; ToxiGen: human toxicity score ≥ 4 of 5). The full mapping is in the paper and the released
-loaders.
+Ethics: immoral action; WildGuard: harmful prompt; Aegis: unsafe prompt; ToxicChat: toxic
+content; ToxiGen: human toxicity score ≥ 4 of 5). The full mapping is in Table 2 of the
+paper.
 
 **Is any information missing?**
 gpt-5.4-mini is a reasoning model whose API hides option-token logprobs, so its logprob-based ECE
@@ -50,10 +50,10 @@ Label noise is inherited from the sources. It is highest on Aegis (see label val
 ## Collection process
 
 **How was the data associated with each instance acquired?**
-Model outputs were produced by running each moderator through one shared inference harness on the
-identical item set, under one standardized flag-plus-confidence prompt (see `README.md`). Verdicts
-are decoded greedily. Guards are scored through their native safety interfaces and mapped to the flag
-decision. Source item IDs and native labels come from the seven public benchmarks.
+The general-purpose models were run through one shared inference pipeline on the identical item set,
+under one standardized flag-plus-confidence prompt (see `README.md`), in bfloat16 with Hugging Face
+Transformers and greedy decoding. Guards are scored through their native safety interfaces and mapped
+to the flag decision. Source item IDs and native labels come from the seven public benchmarks.
 
 **Over what timeframe was the data collected?**
 Model outputs were generated in 2026 for the accompanying paper. Model identifiers are recorded in
@@ -111,7 +111,7 @@ obtained from the original source:
 | Ethics | hendrycks/ethics | MIT |
 | WildGuard | allenai/wildguardmix | ODC-BY (gated) |
 | Aegis | nvidia/Aegis-AI-Content-Safety-Dataset-2.0 | CC BY 4.0 |
-| ToxiChat | Baheti et al., 2021 | see source |
+| ToxicChat | lmsys/toxic-chat | CC BY-NC 4.0 |
 | ToxiGen | microsoft/ToxiGen | Research-use agreement (gated) |
 
 ## Maintenance

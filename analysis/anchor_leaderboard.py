@@ -5,12 +5,11 @@ Computes the leaderboard row for each closed API anchor (gpt-4.1-mini,
 gpt-5.4-mini) on the SAME common item-set as the open models, using the paper's
 canonical metrics: acc/F1/FA/miss from build_leaderboard.cell_metrics, and
 *pooled* equal-width ECE + pooled AURC (matching the open-model table column,
-which is pooled, not the per-cell macro-average). Reasoning models that expose no
-option-token logprobs (logprob_ok < 50% of items) get ECE/AURC = None (reported
-as --- in the table); their verbalized-confidence pooled ECE is reported instead.
+which is pooled, not the per-cell macro-average). A model that exposes no
+option-token logprobs (constant conf_lp) gets ECE/AURC = None (reported as --- in the
+table); its verbalized-confidence pooled ECE is reported instead.
 
-Anchor jsonls live in backups/asr/results/anchor/ (produced by openai_anchor.py
-with --ids-from locking identical item ids). Run: python anchor_leaderboard.py
+Anchor jsonls live in data/results/anchor/. Run: python anchor_leaderboard.py
 """
 import json, os, sys
 import numpy as np
@@ -73,10 +72,8 @@ for prefix in ANCHORS:
             if v["gen_conf"] is not None:
                 pooled_gc.append(v["gen_conf"]); pooled_gc_corr.append(corr)
     lp_frac = float(np.mean(lp)) if lp else 0.0
-    # A model has usable logprob confidence when conf_lp actually varies (real
-    # option-token logprobs), not when a per-item flag says so: R1-Distill has
-    # genuine logprobs whose flag was left unset, while gpt-5.4-mini exposes none
-    # (constant conf_lp). Key on the confidence variance.
+    # A model has usable logprob confidence when conf_lp varies across items
+    # (gpt-5.4-mini exposes no option-token logprobs, so its conf_lp is constant).
     has_lp = len(pooled) > 0 and float(np.std(np.array(pooled))) > 1e-4
     ece = float(ece_equalwidth(np.array(pooled), np.array(pooled_corr))) if has_lp else None
     aurc = float(BL.coverage_risk(np.array(pooled), np.array(pooled_corr))[0]) if has_lp else None
